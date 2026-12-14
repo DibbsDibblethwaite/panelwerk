@@ -2,7 +2,7 @@
 
 All notable changes to Panelwerk. Versions follow `CLAUDE.md`, Versions; a change to what a consumer shows (a word, a colour, a size) lists what changes on each consumer's panel.
 
-## Unreleased (v0.6.1)
+## v0.6.1 (2026-12-14)
 
 *The zoom's float edge alone, a patch (no API, word, colour or geometry change): released on card PANELWERK-ZOOM-EDGE (Ian, 2026-12-14, (a)). The three items once planned as v0.6.1 (W-E1 to W-E3, card PW-061) stay parked and are now v0.6.2's (`docs/tasks-v0.6.md`).*
 
