@@ -655,26 +655,48 @@ fn zoom_float_edge_every_menu_zoom_at_every_display_scale_keeps_its_zoom_off_its
 }
 
 #[test]
-fn zoom_float_edge_a_window_a_pixel_or_two_off_a_menu_zooms_height_is_still_followed() {
+fn zoom_float_edge_a_window_a_pixel_or_more_off_a_menu_zooms_height_is_followed_but_for_a_half_pixel_height() {
     // The tolerance above is the window's own rounding, under a pixel: the
     // corner dragged a pixel or more off the menu zoom's height is a new
-    // zoom. The steps are each more than half a point (`follow`'s older
+    // zoom, but for one pixel to the other side of a height ending in
+    // exactly .5, which is as much the zoom's as the one shown and is kept.
+    // The steps are each more than half a point (`follow`'s older
     // `OFF_SIZE`, which a step must pass before any zoom is worked out, and
-    // which this test doesn't check): at 160 % on a 125 % display a point
-    // is 2 pixels, so ±2; at 150 % it is 1.875, so a pixel past 1028
-    // (548 points' 1027.5, shown 1028) and 2 below it.
-    for (height, zoom, steps) in [(692.0, 1.6, [-2.0, 2.0]), (548.0, 1.5, [-2.0, 1.0])] {
-        for step in steps {
-            let mut h = Hosted::open(vec2(1520.0, height), 1.0, SCALE_125, Answer::Exact, false);
-            h.range = &EVERY_MENU;
-            h.idle(1);
-            h.choose(zoom);
-            h.idle(SETTLED_OVER);
-            h.pixels += vec2(0.0, step);
-            h.idle(ROUNDS);
-            let at = format!("{height} at 125 %, menu {zoom}, {step} px");
+    // which this test doesn't check). Cases, as (height, zoom, display
+    // scale, step in pixels, followed):
+    // - 548 at 100 % on a 100 % display, ±1: a whole-pixel height and a
+    //   point a pixel, so a tolerance of a pixel or more swallows them;
+    // - 692 at 160 % on a 125 % display: a point is 2 pixels, so ±2;
+    // - 548 at 150 % on a 125 % display: 1027.5, shown 1028; a point is
+    //   1.875 pixels, so a pixel above and 2 below;
+    // - 696 at 75 % on a 125 % display: 652.5, shown 653; a point is 0.9375
+    //   pixels, so ±1: +1 (654) followed, -1 (652, as near 652.5 as 653 is)
+    //   kept, the one-sided case.
+    let cases = [
+        (548.0, 1.0, 1.0, -1.0, true),
+        (548.0, 1.0, 1.0, 1.0, true),
+        (692.0, 1.6, SCALE_125, -2.0, true),
+        (692.0, 1.6, SCALE_125, 2.0, true),
+        (548.0, 1.5, SCALE_125, -2.0, true),
+        (548.0, 1.5, SCALE_125, 1.0, true),
+        (696.0, 0.75, SCALE_125, 1.0, true),
+        (696.0, 0.75, SCALE_125, -1.0, false),
+    ];
+    for (height, zoom, scale, step, followed) in cases {
+        let mut h = Hosted::open(vec2(1520.0, height), 1.0, scale, Answer::Exact, false);
+        h.range = &EVERY_MENU;
+        h.idle(1);
+        h.choose(zoom);
+        h.idle(SETTLED_OVER);
+        h.pixels += vec2(0.0, step);
+        h.idle(ROUNDS);
+        let at = format!("{height} at {scale}, menu {zoom}, {step} px");
+        if followed {
             assert_eq!(h.followed().len(), 1, "{at}: {:?}", h.followed());
             assert_ne!(h.zoom(), zoom, "{at}");
+        } else {
+            assert!(h.followed().is_empty(), "{at}: {:?}", h.followed());
+            assert_eq!(h.zoom(), zoom, "{at}");
         }
     }
 }
