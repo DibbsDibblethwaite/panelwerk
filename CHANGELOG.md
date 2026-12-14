@@ -2,6 +2,10 @@
 
 All notable changes to Panelwerk. Versions follow `CLAUDE.md`, Versions; a change to what a consumer shows (a word, a colour, a size) lists what changes on each consumer's panel.
 
+## Unreleased (branch `zoom-float-edge`; not tagged, Ian's to decide on a card)
+
+- **ZOOM-FLOAT-EDGE, `zoom::follow`: a host size off the panel's shape at the current zoom's height keeps the zoom exactly.** Before, `follow` compared the zoom worked back from the window's height with the current zoom exactly (`fits == zoom`). The window's height is whole pixels and a zoom's panel height often isn't (Rödalog's 548 points at 150 % on a 125 % display: 1027.5), and even when it is the share can miss the menu's zoom in its last bit (692 points at 160 % on a 125 % display: 1.6000001, found from Rödalog's move to a 692-point base). So a host size off the shape (only the width changed) was followed as a new zoom a little off the menu's, saved (`zoom_followed`), and the window asked back to its shape one pass later. Now the window keeps the zoom, exactly as it was, when its height rounded to whole pixels is within half a pixel of the current zoom's panel height, and is asked back to its shape on the pass the size is seen. A resize of a pixel or more in height (past v0.5.0's half-point `OFF_SIZE`) is still followed. No API change, no word, colour or geometry change; a patch.
+
 ## v0.6.0 (2026-11-26)
 
 *The zoom drift's cure (`docs/tasks-v0.6.md`, its design in `docs/proposals/zoom-drift-cure.md`): approved by Ian on card ZOOM-DRIFT-CURE (2026-11-26, "an API addition and a behaviour change, Panelwerk v0.6.0, agreed with Ian (rules 2 and 12)"), its drag-step cases on ZOOM-DRAG-STEP (2026-11-26), the window part's API as built on PW-WINDOW-PART (2026-11-26), whose answer the tag waited on (the design's §5, W-D2). Additive in its API; a behaviour change for every consumer of `zoom`, even one that changes nothing, so the consumer check takes rule 14's path for an agreed breaking change (below).*

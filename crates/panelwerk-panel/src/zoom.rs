@@ -388,8 +388,9 @@ fn same(a: Vec2, b: Vec2) -> bool {
 ///   goes back and nothing is told. If the window, as the panel last saw
 ///   it, already had its size, nothing is awaited and it is told at once.
 /// - **Any other size** the host gives is its own: the zoom for its height
-///   ([`ZoomHost::zoom_followed`]); off the aspect ratio or past the range,
-///   the window is asked back to its shape.
+///   ([`ZoomHost::zoom_followed`]); off the aspect ratio at the current
+///   zoom's height (within half a pixel, ZOOM-FLOAT-EDGE) or past the range,
+///   the zoom is kept as it was and the window is asked back to its shape.
 ///
 /// Two corner-drag cases this can't cure alone, cured in the window part
 /// (`panelwerk_nice::Pairing`; Ian, 2026-11-26, ZOOM-DRAG-STEP, points
@@ -493,8 +494,33 @@ pub fn follow(ctx: &Context, host: &dyn ZoomHost, base: Vec2, range: &Range) {
         if off_size && screen != expected {
             // The host resized the window on its own: the zoom for its size.
             let fits = range.for_size(screen * zoom, base);
-            if fits == zoom {
-                // Off the aspect ratio, or past the range: back to the size.
+            // The window keeps the current zoom if the share is that zoom
+            // (past the range, clamped to it) or if its height is the
+            // current zoom's panel height in whole pixels, within
+            // [`HALF_PIXEL`]: not only if the share equals the zoom
+            // (ZOOM-FLOAT-EDGE). The window's height is whole pixels and a
+            // zoom's panel height often isn't (548 points at 150 % on a
+            // 125 % display is 1027.5), and even when it is, the share
+            // worked back from it can miss the menu's zoom in its last bit
+            // (692 points at 160 % on a 125 % display: 1.6000001). Compared
+            // exactly, either was followed as a new zoom, saved a little off
+            // the menu's, and the window asked back to its shape one pass
+            // later. `pixels` carries egui's rounding of the screen to its
+            // grid of 1/32 point, at most 1/64 point × the zoom × the
+            // display's scale in pixels, so it is rounded to the window's
+            // whole pixels first: exact while that product is under 32
+            // (300 % on a 500 % display, the most a consumer allows on the
+            // most Windows offers, is 15). A real resize moves the height a
+            // whole pixel or more, so it is still followed (once past
+            // [`OFF_SIZE`] above, which in points may hold back a pixel or
+            // two at high zooms, as since v0.5.0); one pixel to the
+            // other side of a height ending in exactly .5, as much the
+            // zoom's as the first, is not. The zoom kept is the current one,
+            // as it was, never the share worked back from the window.
+            let same_height = (pixels.y.round() - base.y * zoom * native).abs() <= HALF_PIXEL;
+            if fits == zoom || same_height {
+                // Off the aspect ratio at this zoom's height, or past the
+                // range: back to the size.
                 // Its answer is awaited, so a drag's next step on the next
                 // pass is kept, not followed (the second case in the note
                 // above; with `answers_paired`, nothing is awaited here).
