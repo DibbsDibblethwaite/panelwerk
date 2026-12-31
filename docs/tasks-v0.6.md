@@ -70,6 +70,15 @@ Sizes in human developer-days. Each test first, through the hook (rules 7 and 13
 - [ ] **W-E2 `Pairing::failed()`** (0.15; new public API, Ian's to agree first, rule 2): true once after a request failed (refused by the host, or stale), so a plugin knows to re-measure the window at its next pass and correct the size it reports (W-D3's note on the size reported after a stale or refused request). Until then K-1 and R-1 re-measure by their own means.
 - [ ] **W-E3 The 250 ms boundary** (0.05; Ian's to decide which side is "within"): `ANSWER_WITHIN` is taken with `<=` in `zoom::follow` and in `Pairing` alike; the design doesn't say, so no test fixes it (the review's `<=` → `<` mutation survives). A test at the boundary for the side Ian chooses.
 
+## v0.7.0, the name field (Ian, 2026-12-31, card PRISME-M7C-SAVE, point 1 (a))
+
+*Card PRISME-M7C-SAVE answered (Ian, 2026-12-31, 15:48 UTC, "(a) in both", no note).* Point 1 (a): the field a preset's name is typed in moves from Rödalog into `panelwerk-panel`, so that Prisme's Save As has the same one (rule 2's agreement to the API). Only Rödalog and Prisme take the version now; Kör, Fläns and Klinga stay on their pins until their next family update. An addition, so a minor version (Versions). W-E1 to W-E3 stay parked; they were numbered v0.6.2, and take the next number after this one when they are built.
+
+- [x] **N-1 The name field** (0.3): `panelwerk_panel::field`, Rödalog's `name_edit` (`crates/roedalog-gui/src/browser.rs`) with the plugin's choices given to it. Test first. Ends with: the hook; Rödalog's own browser tests green with its box on it.
+  - *As built (2026-12-31, branch `name-field`; not reviewed yet):* `field::Name` and `field::name`, `crates/panelwerk-panel/src/field.rs`. **Two differences from Rödalog's.** (1) `keeps_tab`, `false` for Rödalog: Tab otherwise moves the keyboard to the panel's next control, which the Enter that confirms the name then presses too. (2) Rödalog's asked for the keyboard with the name selected again at each pass of the click that opened the box. That changes nothing a test can read: the field asks for the keyboard whenever nothing has it, and the selection is still there. So `fresh` is over at the first pass.
+  - *Tests:* `crates/panelwerk-panel/tests/field.rs`, 5, each seen failing first on a bare egui text box; then 10 faults planted in a copy, all caught.
+- [ ] **N-2 The consumer check and the tag v0.7.0** (rule 14; 0.1): `./scripts/consumers.sh` on the merge, then the tag and the CHANGELOG's date. Rödalog's pin moves on a branch of its own with its `name_edit` gone; Prisme's with its Save As.
+
 ## Later (not v0.6.0; Ian, 2026-11-26, ZOOM-DRIFT-CURE, point 7 (a))
 
 Klinga's three notes for Panelwerk as its first user, each for a later release:
