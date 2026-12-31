@@ -1,7 +1,10 @@
 //! The name field (N-1; Ian, 2026-12-31, PRISME-M7C-SAVE, point 1 (a)):
 //! Rödalog's `name_edit`, whose behaviour its own tests hold in its browser
 //! (its B-PRE-4, 12 and 13), here by itself. Each test was run and seen
-//! failing on a bare egui text box before the field was written.
+//! failing on a bare egui text box before the field was written, but the
+//! review's two (31 December 2026): the box opened again while it is open,
+//! seen failing before its mend, and the keyboard taken from another control,
+//! seen failing with that request planted away.
 
 use egui::epaint::Shape;
 use egui::{pos2, vec2, Event, FocusDirection, FontId, Id, Key, Modifiers, Pos2, Rect, TextStyle, Ui, UiBuilder};
