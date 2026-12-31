@@ -10,8 +10,9 @@ Panelwerk is the shared look and conventions of Ian Dilley's audio plugins, MIT 
 | **Kör** (Juno-60 chorus) | `~/code/koer`, `main` | the text layer; the panel layer, the test kit and held edits (`hold`), all v0.5.0 | the same |
 | **Fläns** (Electric Mistress flanger) | `~/code/flaens` | the text layer; the panel layer, the test kit and held edits (`hold`), all v0.5.0 | the same |
 | **Klinga** (diffuseur effect) | `~/code/klinga`, `main` | the text layer (value text, parsers, ID convention); for its panel (M6), the panel layer, the test kit and `panelwerk-nice`'s held edits, all v0.5.0; `panelwerk-nice`'s zoom window part at v0.6.0 (its K-1) | by pinned git tag (v0.5.0), with a commented `[patch]` path entry in its `Cargo.toml`, as the others |
+| **Prisme** (additive synth) | `~/code/prisme`, `main` (local only, no remote) | the text layer, the panel layer (its name field, `field::name`, from v0.7.0, for Save's box), `panelwerk-nice` and the test kit | by pinned git tag (v0.6.1 on its `main`; its Save branch pins the name field's commit until v0.7.0 is cut), as the others; in `scripts/consumers.sh`'s list since the name field (Ian, 2026-12-31, PANELWERK-070-TAG, point 2 (a)) |
 
-**Four plugins depend on it, all pinning v0.5.0**. **A change must keep every consumer's displayed words and look as they are**, unless the change is meant to alter them (rule 6). Before committing a change to anything a consumer uses, run `./scripts/consumers.sh` (rule 14), which never touches a consumer's tree.
+**Five plugins depend on it** (the first four rows' versions above are as written at v0.5.0; `./scripts/consumers.sh --pins` reads each one's pin today). **A change must keep every consumer's displayed words and look as they are**, unless the change is meant to alter them (rule 6). Before committing a change to anything a consumer uses, run `./scripts/consumers.sh` (rule 14), which never touches a consumer's tree.
 
 ## Layout
 
