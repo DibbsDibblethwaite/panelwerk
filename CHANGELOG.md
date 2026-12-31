@@ -2,6 +2,12 @@
 
 All notable changes to Panelwerk. Versions follow `CLAUDE.md`, Versions; a change to what a consumer shows (a word, a colour, a size) lists what changes on each consumer's panel.
 
+## v0.7.0 (not tagged yet)
+
+*The name field alone, an addition (rule 12): agreed by Ian on card PRISME-M7C-SAVE (2026-12-31, point 1 (a): "in both"), the name typed for a preset's Save As being one piece of code for Rödalog and Prisme (rule 2). Nothing changes on any consumer's panel: a consumer that takes the version and doesn't call it is as it was.*
+
+- **N-1, `panelwerk_panel::field`: the line a name is typed in**, Rödalog's `name_edit` moved here. `field::name(ui, &Name, &mut text, &mut fresh) -> Response` draws it, once a pass while its box is open: just opened (`fresh`), it takes the keyboard with the whole name selected, so typing replaces it; it keeps the keyboard after Enter and after a click elsewhere; a character the plugin refuses, or one past its most, never gets in, typed or pasted. `field::Name` is the plugin's choices: `id`, `width`, `most` and `allowed`. The box around it, Enter, Escape, the words and the host's keyboard stay the plugin's.
+
 ## v0.6.1 (2026-12-14)
 
 *The zoom's float edge alone, a patch (no API, word, colour or geometry change): released on card PANELWERK-ZOOM-EDGE (Ian, 2026-12-14, (a)). The three items once planned as v0.6.1 (W-E1 to W-E3, card PW-061) stay parked and are now v0.6.2's (`docs/tasks-v0.6.md`).*

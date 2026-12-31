@@ -13,8 +13,8 @@
 #
 # The moved lock is then committed in the clone, a local commit never
 # pushed anywhere, so the clone's working tree is clean when the consumer's
-# hook runs: Rödalog's and Klinga's hooks each refuse a working tree that
-# differs from its index. Committed, not staged (W-7's suggestion, tried
+# hook runs: Rödalog's, Klinga's and Prisme's hooks each refuse a working
+# tree that differs from its index. Committed, not staged (W-7's suggestion, tried
 # 2026-11-23): staged, it does set off Kör's, Fläns's and Klinga's licence
 # checks, but each of those refuses, by design, a Panelwerk not taken by
 # tag ("not in the build once, by tag"), so in a clone patched onto this
@@ -53,6 +53,7 @@ consumers=(
     "Kör|$HOME/code/koer|./scripts/hooks/pre-commit"
     "Fläns|$HOME/code/flaens|./scripts/hooks/pre-commit"
     "Klinga|$HOME/code/klinga|./scripts/hooks/pre-commit"
+    "Prisme|$HOME/code/prisme|./scripts/hooks/pre-commit"
 )
 
 # The git source the consumers name the library by.

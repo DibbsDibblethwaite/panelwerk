@@ -6,6 +6,7 @@
 //!   double-click, click, one host gesture each.
 //! - [`knob`]: the knob, painted and as a whole control.
 //! - [`light`] and [`button`]: lights, button bodies, lit buttons, switches.
+//! - [`field`]: the line a name is typed in.
 //! - [`title`]: the red title strip.
 //! - [`help`]: the help line.
 //! - [`hold`]: held edits, a host's gesture kept open until the plugin has
@@ -34,6 +35,7 @@ pub use egui;
 use egui::{Color32, FontId, Id, Rect, Response};
 
 pub mod button;
+pub mod field;
 pub mod gesture;
 pub mod help;
 pub mod hold;
