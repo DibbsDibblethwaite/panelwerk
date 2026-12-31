@@ -6,8 +6,7 @@ All notable changes to Panelwerk. Versions follow `CLAUDE.md`, Versions; a chang
 
 *The name field alone, an addition (rule 12): agreed by Ian on card PRISME-M7C-SAVE (2026-12-31, point 1 (a): "in both"), the name typed for a preset's Save As being one piece of code for Rödalog and Prisme (rule 2). Nothing changes on any consumer's panel: a consumer that takes the version and doesn't call it is as it was.*
 
-- **N-1, `panelwerk_panel::field`: the line a name is typed in**, Rödalog's `name_edit` moved here. `field::name(ui, &Name, &mut text, &mut fresh) -> Response` draws it, once a pass while its box is open: just opened (`fresh`), it takes the keyboard with the whole name selected, so typing replaces it; it keeps the keyboard after Enter and after a click elsewhere; a character the plugin refuses, or one past its most, never gets in, typed or pasted. `field::Name` is the plugin's choices: `id`, `width`, `most`, `allowed` and `keeps_tab`. The box around it, Enter, Escape, the words and the host's keyboard stay the plugin's.
-  - `keeps_tab` is new, not Rödalog's: with it Tab stays in the field. `false` is Rödalog's box as it is, where Tab goes to the panel's next control.
+- **N-1, `panelwerk_panel::field`: the line a name is typed in**, Rödalog's `name_edit` moved here. `field::name(ui, &Name, &mut text, &mut fresh) -> Response` draws it, once a pass while its box is open: just opened (`fresh`), it takes the keyboard with the whole name selected, so typing replaces it; it keeps the keyboard after Enter and after a click elsewhere; a character the plugin refuses, or one past its most, never gets in, typed or pasted. `field::Name` is the plugin's choices: `id`, `width`, `most` and `allowed`. The box around it, Enter, Escape, the words and the host's keyboard stay the plugin's.
 
 ## v0.6.1 (2026-12-14)
 

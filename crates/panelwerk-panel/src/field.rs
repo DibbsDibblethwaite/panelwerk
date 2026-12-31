@@ -15,7 +15,6 @@
 //!     width: 240.0,
 //!     most: 32,
 //!     allowed: |c| c != '/',
-//!     keeps_tab: true,
 //! };
 //! // The box has just opened on the preset's name.
 //! let (mut text, mut fresh) = ("Vowel Cycle".to_owned(), true);
@@ -49,10 +48,6 @@ pub struct Name {
     /// Whether a name may have this character: one it may not never gets in,
     /// typed or pasted.
     pub allowed: fn(char) -> bool,
-    /// Whether Tab stays in the field, where it types nothing. If not, egui
-    /// moves the keyboard to the panel's next control, which Enter or Space
-    /// then presses with the box still open.
-    pub keeps_tab: bool,
 }
 
 /// The name `text` typed in `field`, once a pass while its box is open.
@@ -60,6 +55,11 @@ pub struct Name {
 /// takes the keyboard with the whole name selected, so that typing replaces
 /// it, and sets `fresh` false. It has the keyboard from then on, whatever is
 /// clicked and after Enter, as long as no other control takes it.
+///
+/// Tab types nothing. egui moves the keyboard by it to the panel's next
+/// control, which Enter or Space then presses with the box still open; a panel
+/// that wants it kept here calls the move off before it draws its controls
+/// (`Memory::move_focus(FocusDirection::None)`).
 pub fn name(ui: &mut Ui, field: &Name, text: &mut String, fresh: &mut bool) -> Response {
     if *fresh {
         let mut state = TextEditState::load(ui.ctx(), field.id).unwrap_or_default();
@@ -78,8 +78,7 @@ pub fn name(ui: &mut Ui, field: &Name, text: &mut String, fresh: &mut bool) -> R
         .font(font())
         .text_color(TEXT)
         .char_limit(field.most)
-        .desired_width(field.width)
-        .lock_focus(field.keeps_tab);
+        .desired_width(field.width);
     let response = ui.add(edit);
     text.retain(field.allowed);
     *fresh = false;

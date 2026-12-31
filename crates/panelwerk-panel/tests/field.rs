@@ -4,7 +4,7 @@
 //! failing on a bare egui text box before the field was written.
 
 use egui::epaint::Shape;
-use egui::{pos2, vec2, Event, FontId, Id, Key, Modifiers, Pos2, Rect, TextStyle, Ui, UiBuilder};
+use egui::{pos2, vec2, Event, FocusDirection, FontId, Id, Key, Modifiers, Pos2, Rect, TextStyle, Ui, UiBuilder};
 use panelwerk_panel::field::{name, Name};
 use panelwerk_panel::palette::TEXT;
 use panelwerk_panel::{button, egui, TEXT_SIZE};
@@ -21,13 +21,7 @@ const OPENER: Rect = Rect { min: pos2(10.0, 100.0), max: pos2(60.0, 120.0) };
 const NOWHERE: Pos2 = pos2(200.0, 200.0);
 
 fn field() -> Name {
-    Name {
-        id: Id::unique("test_name"),
-        width: WIDTH,
-        most: MOST,
-        allowed: |c| !matches!(c, '/' | ':' | '*'),
-        keeps_tab: false,
-    }
+    Name { id: Id::unique("test_name"), width: WIDTH, most: MOST, allowed: |c| !matches!(c, '/' | ':' | '*') }
 }
 
 /// A panel with a button that opens a name box, as a plugin's Save As does,
@@ -37,16 +31,21 @@ struct Panel {
     text: String,
     open: bool,
     fresh: bool,
+    /// Whether the panel calls off every move of the keyboard's focus.
+    calls_off_tab: bool,
     /// How often the opener was clicked, by the pointer or by a key.
     clicks: usize,
 }
 
 impl Panel {
     fn new(text: &str) -> Panel {
-        Panel { field: field(), text: text.into(), open: false, fresh: false, clicks: 0 }
+        Panel { field: field(), text: text.into(), open: false, fresh: false, calls_off_tab: false, clicks: 0 }
     }
 
     fn draw(&mut self, ui: &mut Ui) {
+        if self.calls_off_tab {
+            ui.memory_mut(|m| m.move_focus(FocusDirection::None));
+        }
         // The opener before the box, so that the box is first drawn in the
         // pass of the click that opened it, which takes the keyboard away.
         let opener = ui.interact(OPENER, Id::unique("opener"), egui::Sense::click());
@@ -156,23 +155,24 @@ fn a_refused_character_and_one_too_many_never_get_in() {
     assert_eq!(t.panel.text, format!("abcdef{}", "x".repeat(MOST - 6)));
 }
 
-/// Tab stays in the box where the caller asks it to, and moves to the panel's
-/// next control where it doesn't, as before the field was shared (so
-/// Rödalog's is unchanged). Kept, the Enter after it presses no button; not
-/// kept, it presses the one Tab reached, which is why a caller asks.
+/// Tab is the panel's: egui moves the keyboard to the next control, which the
+/// Enter after it presses, as before the field was shared (Rödalog's); a
+/// panel that calls the move off, as Prisme's does for every control, keeps
+/// the keyboard in the box, and the Enter presses nothing.
 ///
 /// Limit: none.
 ///
-/// Catches: the choice ignored, or its default turned.
+/// Catches: the field holding on to Tab, or letting go of the keyboard
+/// though the panel called the move off.
 #[test]
-fn tab_stays_in_the_box_if_the_caller_asks() {
-    for (keeps_tab, clicks) in [(true, 1), (false, 2)] {
+fn tab_leaves_the_box_unless_the_panel_calls_it_off() {
+    for (calls_off_tab, clicks) in [(true, 1), (false, 2)] {
         let mut panel = Panel::new("Wide");
-        panel.field.keeps_tab = keeps_tab;
+        panel.calls_off_tab = calls_off_tab;
         let mut t = Test::with(panel);
         t.key(Key::Tab);
         t.key(Key::Enter);
-        assert_eq!(t.panel.clicks, clicks, "kept: {keeps_tab}");
+        assert_eq!(t.panel.clicks, clicks, "called off: {calls_off_tab}");
         assert_eq!(t.panel.text, "Wide", "and Tab types nothing");
     }
 }
