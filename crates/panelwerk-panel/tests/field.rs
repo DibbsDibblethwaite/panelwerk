@@ -119,6 +119,44 @@ fn just_opened_typing_replaces_the_name_and_then_goes_on() {
     assert_eq!(t.panel.text, "Wide");
 }
 
+/// The same where the box is opened again while it is open (a double-click on
+/// Save As, or Rename after it): its name whole again, and selected. egui
+/// drops the selection of a field that has the keyboard at the click
+/// elsewhere, which the first opening's hasn't yet.
+///
+/// Limit: none.
+///
+/// Catches: the name selected only in the pass of the click, so that typing
+/// is added to it ("VowelZ"; the review of 31 December 2026, A1).
+#[test]
+fn opened_again_while_it_is_open_typing_replaces_the_name() {
+    let mut t = Test::opened("Vowel");
+    t.click(OPENER.center());
+    assert_eq!(t.panel.clicks, 2, "set-up: opened again");
+    t.type_text("Z");
+    assert_eq!(t.panel.text, "Z");
+}
+
+/// Just opened, it takes the keyboard from whatever has it: a box opened by
+/// anything but a click finds it where the last click or Tab left it.
+///
+/// Limit: none.
+///
+/// Catches: the keyboard asked for only when nothing has it, so that the
+/// name is typed into another control or nowhere (the review, C1).
+#[test]
+fn just_opened_it_takes_the_keyboard_from_another_control() {
+    let mut t = Test { window: Window::new(vec2(400.0, 300.0)), panel: Panel::new("Vowel") };
+    t.pass(vec![]);
+    t.window.ctx.memory_mut(|m| m.request_focus(Id::unique("opener")));
+    t.pass(vec![]);
+    assert_eq!(t.window.ctx.memory(|m| m.focused()), Some(Id::unique("opener")), "set-up: held");
+    (t.panel.open, t.panel.fresh) = (true, true);
+    t.pass(vec![]);
+    t.type_text("Z");
+    assert_eq!(t.panel.text, "Z");
+}
+
 /// The keyboard kept while the box is open: after Enter, which egui takes for
 /// "done" (a refused name is mended by typing on), and after a click on
 /// nothing; and what is typed then is added, not put in the name's place.

@@ -37,6 +37,21 @@ use crate::font;
 use crate::palette::TEXT;
 
 /// What a plugin's name field is: its own choices, the same at each pass.
+///
+/// ```
+/// use panelwerk_panel::egui::Id;
+/// use panelwerk_panel::field::Name;
+///
+/// /// What a preset's file can't have in its name.
+/// fn in_a_file_name(c: char) -> bool {
+///     !c.is_control() && !r#"<>:"/\|?*"#.contains(c)
+/// }
+///
+/// let save_as = Name { id: Id::unique("save_as"), width: 240.0, most: 32, allowed: in_a_file_name };
+/// // A second box of the plugin's, alike but for its ID.
+/// let rename = Name { id: Id::unique("rename"), ..save_as };
+/// assert!((rename.allowed)('å') && !(rename.allowed)('?'));
+/// ```
 #[derive(Clone, Copy, Debug)]
 pub struct Name {
     /// Its egui ID, so that the plugin's tests can find it.
@@ -53,7 +68,9 @@ pub struct Name {
 /// The name `text` typed in `field`, once a pass while its box is open.
 /// `fresh` is the caller's word that the box has just opened: the field then
 /// takes the keyboard with the whole name selected, so that typing replaces
-/// it, and sets `fresh` false. It has the keyboard from then on, whatever is
+/// it, and sets `fresh` false once the click that opened the box is over: the
+/// same pass, or the next. An opener clicked again while the box is open sets
+/// it true again, with the name it starts from. It has the keyboard from then on, whatever is
 /// clicked and after Enter, as long as no other control takes it.
 ///
 /// Tab types nothing. egui moves the keyboard by it to the panel's next
@@ -69,7 +86,7 @@ pub fn name(ui: &mut Ui, field: &Name, text: &mut String, fresh: &mut bool) -> R
     }
     // And keeps it: egui takes Enter for the end of the typing, and gives the
     // keyboard up at a click elsewhere, the click that opened the box among
-    // them. The selection is still there at the next pass.
+    // them.
     if *fresh || ui.memory(|m| m.focused().is_none()) {
         ui.memory_mut(|m| m.request_focus(field.id));
     }
@@ -81,6 +98,10 @@ pub fn name(ui: &mut Ui, field: &Name, text: &mut String, fresh: &mut bool) -> R
         .desired_width(field.width);
     let response = ui.add(edit);
     text.retain(field.allowed);
-    *fresh = false;
+    // Not over in the pass of the click that opened it: if the box was open
+    // already and the field had the keyboard, egui has just dropped the
+    // selection made above, as at any click elsewhere. So it is made again at
+    // the next pass, when that click is over.
+    *fresh &= ui.input(|i| i.pointer.any_click());
     response
 }
