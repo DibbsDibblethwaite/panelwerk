@@ -21,6 +21,10 @@
 //!   drag, and a drag step is never overwritten by a request made from an
 //!   older view of the window. For a plugin whose `ZoomHost` answers
 //!   `answers_paired` with `true`; [`Pairing`]'s doc says how to wire it.
+//! - [`keys`]: which key messages the panel keeps and which go to the host's
+//!   window (K-1; Ian, 2027-01-01, KEY-ROUTER-SHARED, (a)). Not nice-plug's,
+//!   but what each plugin's Windows key filter asks; the keys its window uses
+//!   are the plugin's, its [`keys::KeyPanel`].
 //!
 //! This is the one Panelwerk crate that depends on nice-plug (exactly
 //! 0.4.2, which each consumer redirects to its own patched copy), and the
@@ -113,6 +117,7 @@
 
 #[allow(unsafe_code)]
 mod adapter;
+pub mod keys;
 mod pairing;
 mod window;
 

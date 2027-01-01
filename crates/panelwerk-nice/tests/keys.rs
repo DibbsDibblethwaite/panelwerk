@@ -5,10 +5,6 @@
 //! file's own. Which keys each plugin's window uses is tested in the plugin.
 //! Every comparison is exact: where a message goes has no tolerance.
 
-// Pending: K-1 (2027-01-01). Written before the module it tests, which the
-// next commit adds, taking this line away; until then it can't compile.
-#![cfg(any())]
-
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -51,6 +47,19 @@ fn uses(vk: u8, mods: Mods, typing: bool) -> bool {
 /// One message through `r`, with fixed modifiers.
 fn go(r: &mut Router, message: u32, key: u8, lparam: isize, mods: Mods, typing: bool) -> To {
     r.route(message, key.into(), lparam, &mut || mods, &|vk, mods| uses(vk, mods, typing))
+}
+
+#[test]
+fn k_1_the_numbers_are_win32s() {
+    // winuser.h's, which each plugin also checks against its own bindings
+    // but for the bit, which is in no binding: WM_KEYDOWN's documentation,
+    // "the previous key state", bit 30 of lParam.
+    assert_eq!((WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP), (0x100, 0x101, 0x104, 0x105));
+    assert_eq!(WAS_DOWN, 0x4000_0000);
+    assert_eq!((vk::BACK, vk::RETURN, vk::ESCAPE, vk::DELETE), (0x08, 0x0D, 0x1B, 0x2E));
+    assert_eq!((vk::SHIFT, vk::CONTROL, vk::MENU), (0x10, 0x11, 0x12));
+    assert_eq!((vk::LEFT, vk::UP, vk::RIGHT, vk::DOWN), (0x25, 0x26, 0x27, 0x28));
+    assert_eq!((vk::Y, vk::Z, vk::LSHIFT, vk::RMENU), (0x59, 0x5A, 0xA0, 0xA5));
 }
 
 #[test]
@@ -144,6 +153,7 @@ fn k_1_a_key_whose_release_was_never_seen_is_decided_again_at_its_next_press() {
     assert_eq!(go(&mut r, WM_KEYDOWN, vk::RETURN, PRESS, NO, true), To::Panel);
     assert_eq!(go(&mut r, WM_KEYDOWN, vk::RETURN, PRESS, NO, false), To::Host, "not held ever after");
     assert_eq!(go(&mut r, WM_KEYUP, vk::RETURN, RELEASE, NO, true), To::Host, "its release follows the last press");
+    assert_eq!(go(&mut r, WM_KEYUP, vk::RETURN, RELEASE, NO, false), To::Host, "and nothing is left of the first");
     assert_eq!(go(&mut r, WM_KEYDOWN, vk::RETURN, PRESS, NO, true), To::Panel, "and the other way");
     assert_eq!(go(&mut r, WM_KEYUP, vk::RETURN, RELEASE, NO, false), To::Panel);
 }
@@ -358,6 +368,12 @@ fn k_1_a_threads_hook_goes_with_its_last_panel_and_nothing_is_left() {
     assert_eq!(f.close(0xd), None);
     assert_eq!(f.close(0xe), None);
     assert!(f.is_empty());
+    // One whose second hook couldn't be installed has lost the first, removed
+    // at the second's open: not to be removed again.
+    assert_eq!(f.open(7, 0xa, 0x100, 0x10, panel()), NONE);
+    f.installed(7, 0x3000);
+    assert_eq!(f.open(7, 0xb, 0x200, 0x20, panel()), vec![0x3000]);
+    assert_eq!((f.close(0xa), f.close(0xb)), (None, None));
     assert!(Filters::<Plain>::default().is_empty());
 }
 
@@ -438,18 +454,23 @@ fn given(lost: &[usize], events: Vec<egui::Event>) -> Vec<egui::Event> {
 fn k_1_each_lost_ctrl_shift_z_is_given_to_egui_in_its_place() {
     use egui::{Key, Modifiers};
     let z = || press(Key::Z, true, REDO);
-    let (undo, a) = (press(Key::Z, true, Modifiers::COMMAND), press(Key::A, true, Modifiers::NONE));
+    // Each key once, since egui marks a second press of one as a repeat.
+    let (a, undo) = (press(Key::A, true, Modifiers::NONE), press(Key::Z, true, Modifiers::COMMAND));
     let (up, redo) = (press(Key::Z, false, Modifiers::COMMAND), press(Key::Y, true, Modifiers::COMMAND));
-    let frame = || vec![a.clone(), undo.clone(), up.clone(), redo.clone(), a.clone()];
-    assert_eq!(given(&[], frame()), frame(), "none lost: none given");
+    let b = press(Key::B, true, Modifiers::NONE);
+    let frame = || vec![a.clone(), undo.clone(), up.clone(), redo.clone(), b.clone()];
+    let (a, undo, up, redo, b) = (&a, &undo, &up, &redo, &b);
+    let in_order = |lost: &[usize], expected: &[&egui::Event]| {
+        assert_eq!(given(lost, frame()).iter().collect::<Vec<_>>(), expected, "{lost:?}");
+    };
+    in_order(&[], &[a, undo, up, redo, b]);
     assert_eq!(given(&[0], vec![]), [z()], "into an empty frame");
     // Places count the presses of the keys the panel reads, and no others.
-    let (undo, up, redo, a) = (undo.clone(), up.clone(), redo.clone(), a.clone());
-    let all = given(&[0, 1, 1, 2], frame());
-    assert_eq!(all, [z(), a.clone(), undo.clone(), z(), z(), up.clone(), redo.clone(), z(), a.clone()]);
-    // One whose fellows egui was not given goes at the end, as a plugin
-    // without places asks for.
-    assert_eq!(given(&[usize::MAX], frame()), [a.clone(), undo, up, redo, a, z()]);
+    let z = &z();
+    in_order(&[0, 1, 1, 2], &[z, a, undo, z, z, up, redo, z, b]);
+    // One with more before it than the frame holds goes at the end, as a
+    // plugin without places asks for.
+    in_order(&[usize::MAX], &[a, undo, up, redo, b, z]);
 }
 
 #[test]
