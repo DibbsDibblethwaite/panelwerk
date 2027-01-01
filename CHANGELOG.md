@@ -12,7 +12,7 @@ All notable changes to Panelwerk. Versions follow `CLAUDE.md`, Versions; a chang
   - `Router` and `To` are one panel's decision alone: a key's press is decided, and its repeats (Windows' `lParam` bit 30, `WAS_DOWN`) and its release go where the press went, whatever has changed since.
   - `is_modifier` and `undo_chord` are the keys the family's panels share; `ctrl_shift_z` and `give_ctrl_shift_z(ctx, lost, reads)` put back the one press that egui-baseview loses.
   - The Win32 stays in each plugin: the hook itself, the modifiers' reading, the panel's window found in its parent.
-- **What changes for a consumer that moves to it:** Rödalog, whose own copy decided a held key's repeats afresh: Ctrl+Z held with Ctrl let go first no longer sends Z to the host, and a Space held as a name's box opens is no longer typed into the name. Nothing in Klinga or Prisme.
+- **What changes for a consumer that moves to it:** Rödalog, whose own copy decided a held key's repeats afresh: now any key held while the answer changes (Ctrl let go, a box a name or a value is typed in opening or closing) stays with the window its press went to. So Ctrl+Z held with Ctrl let go first no longer sends Z to the host, and a Space held as a name's box opens is no longer typed into the name. Nothing in Klinga or Prisme.
 
 ## v0.7.0 (2027-01-01)
 

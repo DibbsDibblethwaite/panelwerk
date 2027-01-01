@@ -77,7 +77,8 @@ pub const WM_SYSKEYDOWN: u32 = 0x0104;
 pub const WM_SYSKEYUP: u32 = 0x0105;
 
 /// `MSG::lParam`'s bit 30: the key was down before this key-down, so it is
-/// one Windows repeats while the key is held.
+/// one Windows repeats while the key is held. In Win32's bindings as
+/// `KF_REPEAT`, the same flag in `lParam`'s upper half (`KF_REPEAT << 16`).
 pub const WAS_DOWN: isize = 1 << 30;
 
 /// Win32's virtual-key codes (`MSG::wParam`) for the keys the family's
@@ -336,19 +337,24 @@ impl Router {
 /// What a plugin's panel tells the router, and is told: one instance's,
 /// shared between its panel's frame and the hook, which both run on the
 /// window's thread, the hook between frames. The module's example has one.
+///
+/// Every call comes from [`Filters::open`] or [`Filters::route`], so while
+/// the plugin holds the record's lock: none may ask the record anything
+/// itself, which would wait for that lock for ever.
 pub trait KeyPanel {
     /// Whether the panel uses key `vk` with `mods` down **now**: by the
     /// plugin's own rules and its panel's state as the last frame left it.
-    /// Asked at a key's press, never at a repeat of it that the router saw
-    /// pressed. [`is_modifier`] and [`undo_chord`] are the family's.
+    /// Asked at a key's press, and at a repeat or a release only of a key
+    /// whose press the router never saw. [`is_modifier`] and [`undo_chord`] are the family's.
     fn uses(&self, vk: u8, mods: Mods) -> bool;
 
     /// A window of this panel has opened: what an earlier window was told
     /// and took no frame for is to be forgotten.
     fn opened(&self) {}
 
-    /// The key-down of `vk` was left to the panel, a repeat or not, and egui
-    /// is given it. Not told of Ctrl+Shift+Z's.
+    /// The key-down of `vk` was left to the panel, a repeat or not. Not told
+    /// of Ctrl+Shift+Z's. Egui is given its press, but for a letter's with
+    /// Shift held ([`ctrl_shift_z`] says why).
     fn pressed(&self, _vk: u8) {}
 
     /// Ctrl+Shift+Z's key-down was left to the panel, a repeat or not, and
@@ -441,13 +447,15 @@ impl<P: KeyPanel> Filters<P> {
     /// its entry, as does a window whose handle an entry still has (a window
     /// destroyed under a panel not yet closed, its handle reused).
     pub fn open(&mut self, thread: u32, tag: usize, window: usize, parent: usize, keys: Arc<P>) -> Vec<usize> {
+        // First, so that a panic of the panel's own leaves the record as it
+        // was, with every hook in it still known.
+        keys.opened();
         for entry in &mut self.threads {
             entry.panels.retain(|p| p.tag != tag && p.window != window);
         }
         let old = self.threads.iter().filter(|t| t.id == thread || t.panels.is_empty()).map(|t| t.hook);
         let old: Vec<usize> = old.filter(|&hook| hook != NO_HOOK).collect();
         self.threads.retain(|t| t.id == thread || !t.panels.is_empty());
-        keys.opened();
         let panel = Panel { tag, window, parent, keys, router: Router::default() };
         match self.threads.iter_mut().find(|t| t.id == thread) {
             Some(entry) => {

@@ -339,7 +339,6 @@ impl KeyPanel for Panics {
 }
 
 #[test]
-#[ignore = "pending: K-1's review, C2 (2027-01-01), the panel told before the record changes"]
 fn k_1_a_panic_in_a_panels_own_opening_leaves_the_record_as_it_was() {
     let mut f = Filters::new();
     let panel = Arc::new(Panics::default());
