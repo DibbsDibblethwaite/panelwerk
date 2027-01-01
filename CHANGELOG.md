@@ -2,7 +2,7 @@
 
 All notable changes to Panelwerk. Versions follow `CLAUDE.md`, Versions; a change to what a consumer shows (a word, a colour, a size) lists what changes on each consumer's panel.
 
-## v0.7.0 (not tagged yet)
+## v0.7.0 (2027-01-01)
 
 *The name field alone, an addition (rule 12): agreed by Ian on card PRISME-M7C-SAVE (2026-12-31, point 1 (a): "in both"), the name typed for a preset's Save As being one piece of code for Rödalog and Prisme (rule 2). Nothing changes on any consumer's panel: a consumer that takes the version and doesn't call it is as it was.*
 
