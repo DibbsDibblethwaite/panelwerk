@@ -2,6 +2,18 @@
 
 All notable changes to Panelwerk. Versions follow `CLAUDE.md`, Versions; a change to what a consumer shows (a word, a colour, a size) lists what changes on each consumer's panel.
 
+## v0.8.0 (not tagged yet)
+
+*The key router alone, an addition (rule 12): agreed by Ian on card KEY-ROUTER-SHARED (2027-01-01, "(a) Share it now, in Panelwerk"), the decision whether a key goes to the plugin's window or to the host being one piece of code for Rödalog, Klinga and Prisme (rule 2). No word, colour or geometry changes on any consumer's panel: a consumer that takes the version and doesn't call it is as it was.*
+
+- **K-1, `panelwerk_nice::keys`: which keys the panel keeps and which go to the host**, what a plugin's Windows key filter asks for each key message. Prisme's `Router` and the record of open panels moved here.
+  - `KeyPanel` is the plugin's: `uses(vk, mods)`, the keys its window uses now, by its own rules and state; and, if it wants them, `opened()`, `pressed(vk)` and `lost_ctrl_shift_z()`, which do nothing by default.
+  - `Filters<P>` is the open panels and their threads' hooks: `new` (const, for a static), `open`, `installed`, `close`, `route`, `is_empty`; `route_without_waiting` is its `route` from inside the hook.
+  - `Router` and `To` are one panel's decision alone: a key's press is decided, and its repeats (Windows' `lParam` bit 30, `WAS_DOWN`) and its release go where the press went, whatever has changed since.
+  - `is_modifier` and `undo_chord` are the keys the family's panels share; `ctrl_shift_z` and `give_ctrl_shift_z(ctx, lost, reads)` put back the one press that egui-baseview loses.
+  - The Win32 stays in each plugin: the hook itself, the modifiers' reading, the panel's window found in its parent.
+- **What changes for a consumer that moves to it:** Rödalog, whose own copy decided a held key's repeats afresh: now any key held while the answer changes (Ctrl let go, a box a name or a value is typed in opening or closing) stays with the window its press went to. So Ctrl+Z held with Ctrl let go first no longer sends Z to the host, and a Space held as a name's box opens is no longer typed into the name. Nothing in Klinga or Prisme.
+
 ## v0.7.0 (2027-01-01)
 
 *The name field alone, an addition (rule 12): agreed by Ian on card PRISME-M7C-SAVE (2026-12-31, point 1 (a): "in both"), the name typed for a preset's Save As being one piece of code for Rödalog and Prisme (rule 2). Nothing changes on any consumer's panel: a consumer that takes the version and doesn't call it is as it was.*

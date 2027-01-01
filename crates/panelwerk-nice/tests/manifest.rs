@@ -25,9 +25,10 @@ fn section_entries(manifest: &str, section: &str) -> Vec<String> {
 /// The crate's source files, by name: every module is listed here, and the
 /// test below fails on a file in `src/` that isn't, so a new module can't
 /// escape the check.
-const SOURCES: [(&str, &str); 4] = [
+const SOURCES: [(&str, &str); 5] = [
     ("lib.rs", include_str!("../src/lib.rs")),
     ("adapter.rs", include_str!("../src/adapter.rs")),
+    ("keys.rs", include_str!("../src/keys.rs")),
     ("pairing.rs", include_str!("../src/pairing.rs")),
     ("window.rs", include_str!("../src/window.rs")),
 ];
@@ -134,7 +135,12 @@ fn rule_15_no_source_comes_from_outside_the_files_checked() {
             .map(|(_, l)| l.trim())
             .filter(|l| l.starts_with("mod ") || l.starts_with("pub mod ") || l.contains(" mod "))
             .collect();
-        let expected: Vec<&str> = if name == "lib.rs" { vec!["mod adapter;", "mod pairing;", "mod window;"] } else { vec![] };
+        let expected: Vec<&str> = match name {
+            "lib.rs" => vec!["mod adapter;", "pub mod keys;", "mod pairing;", "mod window;"],
+            // Win32's key codes, the module's body in the file itself.
+            "keys.rs" => vec!["pub mod vk {"],
+            _ => vec![],
+        };
         assert_eq!(mods, expected, "{name}'s modules");
     }
 }
