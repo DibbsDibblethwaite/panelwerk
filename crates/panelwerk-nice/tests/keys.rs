@@ -6,6 +6,7 @@
 //! Every comparison is exact: where a message goes has no tolerance.
 
 use std::cell::Cell;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -51,9 +52,8 @@ fn go(r: &mut Router, message: u32, key: u8, lparam: isize, mods: Mods, typing: 
 
 #[test]
 fn k_1_the_numbers_are_win32s() {
-    // winuser.h's, which each plugin also checks against its own bindings
-    // but for the bit, which is in no binding: WM_KEYDOWN's documentation,
-    // "the previous key state", bit 30 of lParam.
+    // winuser.h's, which each plugin also checks against its own bindings:
+    // the bit as `KF_REPEAT` (0x4000), the same flag in lParam's upper half.
     assert_eq!((WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP), (0x100, 0x101, 0x104, 0x105));
     assert_eq!(WAS_DOWN, 0x4000_0000);
     assert_eq!((vk::BACK, vk::RETURN, vk::ESCAPE, vk::DELETE), (0x08, 0x0D, 0x1B, 0x2E));
@@ -142,6 +142,24 @@ fn k_1_a_held_keys_repeats_and_its_release_go_where_its_press_went() {
             }
             assert_eq!(go(up, RELEASE, now), to, "{what}: its release");
             assert_ne!(go(down, PRESS, now), to, "{what}: pressed again, decided again");
+        }
+    }
+}
+
+#[test]
+fn k_1_each_of_several_keys_held_at_once_goes_its_own_way() {
+    // Every pair of keys, so that no two share a place in the record: the
+    // first the panel's, the second the host's, each pressed, and let go
+    // once the panel would decide either the other way.
+    for first in 0..=u8::MAX {
+        for second in (0..=u8::MAX).filter(|&key| key != first) {
+            let mut r = Router::default();
+            let mut all = |message, lparam, panels: u8| {
+                [first, second].map(|key| r.route(message, key.into(), lparam, &mut || NO, &|vk, _| vk == panels))
+            };
+            assert_eq!(all(WM_KEYDOWN, PRESS, first), [To::Panel, To::Host], "{first:#x} {second:#x}");
+            assert_eq!(all(WM_KEYDOWN, REPEAT, second), [To::Panel, To::Host], "{first:#x} {second:#x}, held");
+            assert_eq!(all(WM_KEYUP, RELEASE, second), [To::Panel, To::Host], "{first:#x} {second:#x}, let go");
         }
     }
 }
@@ -305,6 +323,33 @@ fn k_1_a_panel_is_told_as_each_window_of_its_own_opens() {
     f.close(0xa);
     f.open(7, 0xa, 0x101, 0x10, a.clone());
     assert_eq!((a.opened.load(Ordering::Relaxed), b.opened.load(Ordering::Relaxed)), (2, 1));
+}
+
+/// A panel whose own opening panics when it is told to.
+#[derive(Default)]
+struct Panics(AtomicBool);
+
+impl KeyPanel for Panics {
+    fn uses(&self, vk: u8, _: Mods) -> bool {
+        is_modifier(vk)
+    }
+    fn opened(&self) {
+        assert!(!self.0.load(Ordering::Relaxed), "the panel's own fault");
+    }
+}
+
+#[test]
+#[ignore = "pending: K-1's review, C2 (2027-01-01), the panel told before the record changes"]
+fn k_1_a_panic_in_a_panels_own_opening_leaves_the_record_as_it_was() {
+    let mut f = Filters::new();
+    let panel = Arc::new(Panics::default());
+    f.open(7, 0xa, 0x100, 0x10, panel.clone());
+    f.installed(7, 0x1000);
+    panel.0.store(true, Ordering::Relaxed);
+    let again = catch_unwind(AssertUnwindSafe(|| f.open(7, 0xa, 0x101, 0x10, panel.clone())));
+    assert!(again.is_err());
+    assert_eq!(f.route(0x100, WM_KEYDOWN, SPACE.into(), PRESS, &mut || NO), Some(0x10), "the window before is known");
+    assert_eq!(f.close(0xa), Some(0x1000), "and its thread's hook, to be removed");
 }
 
 #[test]
